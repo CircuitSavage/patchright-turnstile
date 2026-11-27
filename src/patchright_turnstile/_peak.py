@@ -65,7 +65,7 @@ def request_token(
             "X-API-Key": key,
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "patchright-turnstile/0.1.0 (+https://github.com/CircuitSavage/patchright-turnstile)",
+            "User-Agent": "patchright-turnstile/0.1.1 (+https://github.com/CircuitSavage/patchright-turnstile)",
         },
     )
     try:
