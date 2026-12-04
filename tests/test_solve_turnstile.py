@@ -77,17 +77,31 @@ def make_urlopen(captured, response=None):
 
 
 class SolveBodyTests(unittest.TestCase):
-    def test_body_omits_proxy_when_absent(self):
-        body = build_solve_body(SAMPLE_SITEKEY, SAMPLE_URL)
+    def test_no_proxy_uses_the_proxyless_task(self):
+        # Peak answers HTTP 400 "Missing required fields: sitekey, url, proxy"
+        # when turnstiletask arrives with no proxy.
+        for empty in (None, ""):
+            body = build_solve_body(SAMPLE_SITEKEY, SAMPLE_URL, proxy=empty)
+            self.assertEqual(
+                body,
+                {
+                    "task_type": "turnstiletaskproxyless",
+                    "sitekey": SAMPLE_SITEKEY,
+                    "url": SAMPLE_URL,
+                },
+            )
+
+    def test_proxy_uses_the_proxied_task(self):
+        body = build_solve_body(SAMPLE_SITEKEY, SAMPLE_URL, proxy="http://u:p@1.2.3.4:8000")
         self.assertEqual(
             body,
-            {"task_type": "turnstiletask", "sitekey": SAMPLE_SITEKEY, "url": SAMPLE_URL},
+            {
+                "task_type": "turnstiletask",
+                "sitekey": SAMPLE_SITEKEY,
+                "url": SAMPLE_URL,
+                "proxy": "http://u:p@1.2.3.4:8000",
+            },
         )
-        self.assertNotIn("proxy", body)
-
-    def test_body_includes_proxy_when_given(self):
-        body = build_solve_body(SAMPLE_SITEKEY, SAMPLE_URL, proxy="http://u:p@1.2.3.4:8000")
-        self.assertEqual(body["proxy"], "http://u:p@1.2.3.4:8000")
 
 
 class SolveTurnstileTests(unittest.IsolatedAsyncioTestCase):
@@ -114,7 +128,7 @@ class SolveTurnstileTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             captured["body"],
             {
-                "task_type": "turnstiletask",
+                "task_type": "turnstiletaskproxyless",
                 "sitekey": SAMPLE_SITEKEY,
                 "url": SAMPLE_URL,
             },
@@ -138,6 +152,7 @@ class SolveTurnstileTests(unittest.IsolatedAsyncioTestCase):
         with mock.patch.object(_peak.urllib.request, "urlopen", make_urlopen(captured)):
             await solve_turnstile(page, api_key="pk_test_key", proxy="http://u:p@1.2.3.4:8000")
         self.assertEqual(captured["body"]["proxy"], "http://u:p@1.2.3.4:8000")
+        self.assertEqual(captured["body"]["task_type"], "turnstiletask")
 
     async def test_explicit_sitekey_skips_dom_read(self):
         page = FakePage(sitekey=None)  # DOM has no widget
@@ -211,6 +226,7 @@ class SolveTurnstileSyncTests(unittest.TestCase):
             token = solve_turnstile_sync(page, api_key="pk_test_key")
         self.assertEqual(token, TEST_TOKEN)
         self.assertEqual(captured["body"]["sitekey"], SAMPLE_SITEKEY)
+        self.assertEqual(captured["body"]["task_type"], "turnstiletaskproxyless")
         inject_calls = [c for c in page.evaluate_calls if "cf-turnstile-response" in c[0]]
         self.assertEqual(len(inject_calls), 1)
         self.assertEqual(inject_calls[0][1], TEST_TOKEN)

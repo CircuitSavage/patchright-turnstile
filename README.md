@@ -80,13 +80,14 @@ Turnstile scores the IP that submits the token. If your browser goes through a p
 await solve_turnstile(page, api_key, proxy="http://user:pass@host:port")
 ```
 
-Leave `proxy` off and the token is minted from a clean pool. That works on many sites; test yours.
+With `proxy=` the solve goes to Peak as `turnstiletask` and runs through your proxy. Leave it off and the solve goes out as `turnstiletaskproxyless`, which needs only the sitekey and the URL. Both bill the same rate. Proxyless works on many sites; test yours.
 
 ## API
 
 `await solve_turnstile(page, api_key=None, proxy=None, sitekey=None, timeout=180.0)` returns the token string.
 
 - `api_key`: Peak key. Falls back to the `PEAK_API_KEY` environment variable.
+- `proxy`: optional, e.g. `http://user:pass@host:port`. Picks the Peak task as described above.
 - `sitekey`: skip DOM detection and use this one.
 - `timeout`: seconds to wait for the solver.
 
@@ -96,6 +97,7 @@ Leave `proxy` off and the token is minted from a clean pool. That works on many 
 
 Every failure raises `PeakError` with a string you can grep for. The two cases at the bottom raise nothing, which makes them harder to spot.
 
+- **`PeakError: Peak HTTP 400: {"success":false,"error":"Missing required fields: sitekey, url, proxy","error_code":"missing_fields"}`** You are on 0.1.1 or older and called without `proxy=`. Those versions always sent `turnstiletask`, which Peak rejects when no proxy comes with it, so every no-proxy call failed. Upgrade: `pip install -U patchright-turnstile`. From 0.1.2 a call with no proxy goes out as `turnstiletaskproxyless`.
 - **`PeakError: No Turnstile sitekey found on the page. Is the widget loaded?`** The call ran before the widget rendered, or the site builds the widget from script inside a closed shadow root, where neither a `data-sitekey` attribute nor the iframe is reachable. Wait for the `challenges.cloudflare.com` iframe first, or pass `sitekey=`. [How to find a Cloudflare Turnstile sitekey](https://blog.peak.fo/how-to-find-a-cloudflare-turnstile-sitekey/) shows where sites hide it.
 - **`PeakError: No Peak API key.`** Neither `api_key=` nor `PEAK_API_KEY` held a key. Keys start with `pk_`; the free one comes from the [dashboard](https://peak.fo/?utm_source=github&utm_medium=readme&utm_campaign=packages&utm_content=patchright-turnstile).
 - **`PeakError: Peak HTTP <status>: ...`** Peak rejected the request before solving. The text after the colon is the response body with Peak's own reason, for example a key it does not recognise or an empty balance.

@@ -32,9 +32,14 @@ def _resolve_api_key(api_key: str | None) -> str:
 
 
 def build_solve_body(sitekey: str, url: str, proxy: str | None = None) -> dict:
-    """Build the JSON body for a Turnstile solve task."""
+    """Build the JSON body for a Turnstile solve task.
+
+    Peak has two Turnstile tasks. ``turnstiletask`` solves through your proxy
+    and rejects a request that has none; ``turnstiletaskproxyless`` takes just
+    the sitekey and URL. Pick by whether a proxy was given.
+    """
     body = {
-        "task_type": "turnstiletask",
+        "task_type": "turnstiletask" if proxy else "turnstiletaskproxyless",
         "sitekey": sitekey,
         "url": url,
     }
@@ -65,7 +70,7 @@ def request_token(
             "X-API-Key": key,
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "patchright-turnstile/0.1.1 (+https://github.com/CircuitSavage/patchright-turnstile)",
+            "User-Agent": "patchright-turnstile/0.1.2 (+https://github.com/CircuitSavage/patchright-turnstile)",
         },
     )
     try:

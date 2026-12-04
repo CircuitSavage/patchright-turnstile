@@ -101,6 +101,7 @@ async def solve_turnstile(
         api_key: Peak API key. Falls back to the ``PEAK_API_KEY`` env var.
         proxy: Optional proxy string passed to Peak, e.g.
             ``http://user:pass@ip:port``. Use the same egress IP as the browser.
+            With no proxy the solve goes out as Peak's proxyless task.
         sitekey: Override the sitekey instead of reading it from the DOM.
         timeout: Seconds to wait for Peak to return a token.
 
